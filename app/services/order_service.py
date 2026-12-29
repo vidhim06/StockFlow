@@ -1,0 +1,98 @@
+from sqlalchemy.orm import Session
+from fastapi import HTTPException
+
+from app.models.product import ProductDB
+from app.models.order import OrderDB
+from app.schemas.order import OrderCreate
+
+
+def create_order(db: Session, order: OrderCreate):
+
+    product = db.query(ProductDB).filter(
+        ProductDB.product_id == order.product_id
+    ).with_for_update().first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    if product.stock_quantity < order.quantity:
+        raise HTTPException(
+            status_code=400,
+            detail="Insufficient stock"
+        )
+
+    total_price = product.price * order.quantity
+
+    product.stock_quantity -= order.quantity
+
+    new_order = OrderDB(
+        product_id=order.product_id,
+        quantity=order.quantity,
+        total_price=total_price,
+        status="placed"
+    )
+
+    db.add(new_order)
+    db.commit()
+    db.refresh(new_order)
+
+    return new_order
+
+
+def get_all_orders(db: Session):
+    return db.query(OrderDB).all()
+
+
+def get_order_by_id(db: Session, order_id: int):
+
+    order = db.query(OrderDB).filter(
+        OrderDB.order_id == order_id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
+
+    return order
+
+
+def cancel_order(db: Session, order_id: int):
+
+    order = db.query(OrderDB).filter(
+        OrderDB.order_id == order_id
+    ).with_for_update().first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
+
+    if order.status == "cancelled":
+        raise HTTPException(
+            status_code=400,
+            detail="Order is already cancelled"
+        )
+
+    product = db.query(ProductDB).filter(
+        ProductDB.product_id == order.product_id
+    ).with_for_update().first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    product.stock_quantity += order.quantity
+    order.status = "cancelled"
+
+    db.commit()
+    db.refresh(order)
+
+    return order

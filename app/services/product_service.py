@@ -1,49 +1,54 @@
-from app.schemas.product import Product, ProductCreate
+from sqlalchemy.orm import Session
 from fastapi import HTTPException
 
-products = []
-next_product_id = 1
+from app.models.product import ProductDB
+from app.schemas.product import ProductCreate, ProductUpdate
 
 
-def create_product(product: ProductCreate):
-    global next_product_id
+def create_product(db: Session, product: ProductCreate):
+    new_product = ProductDB(**product.model_dump())
 
-    new_product = Product(
-        product_id=next_product_id,
-        **product.model_dump()
-    )
-
-    products.append(new_product)
-    next_product_id += 1
+    db.add(new_product)
+    db.commit()
+    db.refresh(new_product)
 
     return new_product
 
 
-def get_all_products():
-    return products
+
+def get_all_products(db: Session):
+    return db.query(ProductDB).all()
 
 
-def get_product_by_id(product_id: int):
-    for product in products:
-        if product.product_id == product_id:
-            return product
+def get_product_by_id(db: Session, product_id: int):
+    product = db.query(ProductDB).filter(
+        ProductDB.product_id == product_id
+    ).first()
 
-    raise HTTPException(status_code=404, detail="Product not found")
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
 
-
-def update_product(product_id: int, updated_product: Product):
-    for index, product in enumerate(products):
-        if product.product_id == product_id:
-            products[index] = updated_product
-            return updated_product
-
-    raise HTTPException(status_code=404, detail="Product not found")
+    return product
 
 
-def delete_product(product_id: int):
-    for product in products:
-        if product.product_id == product_id:
-            products.remove(product)
-            return {"message": "Product deleted successfully"}
+def update_product(db: Session, product_id: int, updated_product: ProductUpdate):
+    product = get_product_by_id(db, product_id)
 
-    raise HTTPException(status_code=404, detail="Product not found")
+    product.name = updated_product.name
+    product.price = updated_product.price
+    product.stock_quantity = updated_product.stock_quantity
+    product.description = updated_product.description
+
+    db.commit()
+    db.refresh(product)
+
+    return product
+
+
+def delete_product(db: Session, product_id: int):
+    product = get_product_by_id(db, product_id)
+
+    db.delete(product)
+    db.commit()
+
+    return {"message": "Product deleted successfully"}
