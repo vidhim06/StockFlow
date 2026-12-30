@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
 from sqlalchemy.sql import func
 from app.database import Base
-
+from sqlalchemy import UniqueConstraint
 
 class OrderDB(Base):
     __tablename__ = "orders"
@@ -20,3 +20,4 @@ class OrderDB(Base):
     status = Column(String(20), nullable=False, default="placed")
 
     created_at = Column(DateTime, server_default=func.now())
+    idempotency_key = Column(String(100), unique=True, nullable=True)

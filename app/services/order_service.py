@@ -6,10 +6,26 @@ from app.models.order import OrderDB
 from app.schemas.order import OrderCreate
 from app.services.product_service import invalidate_product_cache
 
-def create_order(db: Session, order: OrderCreate):
+def create_order(db: Session, order: OrderCreate, idempotency_key: str):
     try:
+        existing_order = db.query(OrderDB).filter(
+            OrderDB.idempotency_key == idempotency_key
+        ).first()
+
+        if existing_order:
+            if (
+                existing_order.product_id != order.product_id
+                or existing_order.quantity != order.quantity
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Idempotency key already used with different order details"
+                )
+
+            return existing_order
+        
         product = db.query(ProductDB).filter(
-            ProductDB.product_id == order.product_id
+        ProductDB.product_id == order.product_id
         ).with_for_update().first()
 
         if not product:
@@ -29,10 +45,11 @@ def create_order(db: Session, order: OrderCreate):
         product.stock_quantity -= order.quantity
 
         new_order = OrderDB(
-            product_id=order.product_id,
-            quantity=order.quantity,
-            total_price=total_price,
-            status="placed"
+        product_id=order.product_id,
+        quantity=order.quantity,
+        total_price=total_price,
+        status="placed",
+        idempotency_key=idempotency_key
         )
 
         db.add(new_order)

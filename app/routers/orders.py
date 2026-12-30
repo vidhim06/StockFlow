@@ -8,12 +8,15 @@ from app.services import order_service
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
 
+from fastapi import Header
+
 @router.post("/", response_model=OrderResponse, status_code=201)
 def create_order(
     order: OrderCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    idempotency_key: str = Header(..., alias="Idempotency-Key")
 ):
-    return order_service.create_order(db, order)
+    return order_service.create_order(db, order, idempotency_key)
 
 
 @router.get("/", response_model=list[OrderResponse])
