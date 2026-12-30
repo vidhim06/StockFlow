@@ -222,3 +222,60 @@ def test_delete_product(client):
     )
 
     assert get_response.status_code == 404
+
+def test_product_is_cached(client):
+    response = client.post(
+        "/products/",
+        json={
+            "name": "Laptop",
+            "price": 50000,
+            "stock_quantity": 10,
+            "description": "Test laptop"
+        }
+    )
+
+    product_id = response.json()["product_id"]
+
+    # First GET: fetches from MySQL and stores in Redis
+    first_response = client.get(f"/products/{product_id}")
+
+    # Second GET: should fetch from Redis
+    second_response = client.get(f"/products/{product_id}")
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 200
+    assert first_response.json() == second_response.json()
+
+def test_product_cache_invalidated_after_update(client):
+    response = client.post(
+        "/products/",
+        json={
+            "name": "Laptop",
+            "price": 50000,
+            "stock_quantity": 10,
+            "description": "Test laptop"
+        }
+    )
+
+    product_id = response.json()["product_id"]
+
+    # Populate Redis cache
+    client.get(f"/products/{product_id}")
+
+    # Update product
+    update_response = client.put(
+        f"/products/{product_id}",
+        json={
+            "name": "Updated Laptop",
+            "price": 60000,
+            "stock_quantity": 8,
+            "description": "Updated laptop"
+        }
+    )
+
+    # Fetch product again
+    get_response = client.get(f"/products/{product_id}")
+
+    assert update_response.status_code == 200
+    assert get_response.json()["name"] == "Updated Laptop"
+    assert get_response.json()["price"] == 60000

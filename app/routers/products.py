@@ -23,7 +23,7 @@ def get_all_products(db: Session = Depends(get_db)):
 
 @router.get("/{product_id}", response_model=ProductResponse)
 def get_product(product_id: int, db: Session = Depends(get_db)):
-    return product_service.get_product_by_id(db, product_id)
+    return product_service.get_product_by_id_cached(db, product_id)
 
 
 @router.put("/{product_id}", response_model=ProductResponse)

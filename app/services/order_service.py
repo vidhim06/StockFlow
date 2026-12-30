@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from app.models.product import ProductDB
 from app.models.order import OrderDB
 from app.schemas.order import OrderCreate
-
+from app.services.product_service import invalidate_product_cache
 
 def create_order(db: Session, order: OrderCreate):
     try:
@@ -37,6 +37,7 @@ def create_order(db: Session, order: OrderCreate):
 
         db.add(new_order)
         db.commit()
+        invalidate_product_cache(order.product_id)
         db.refresh(new_order)
 
         return new_order
@@ -96,6 +97,7 @@ def cancel_order(db: Session, order_id: int):
         order.status = "cancelled"
 
         db.commit()
+        invalidate_product_cache(order.product_id)
         db.refresh(order)
 
         return order
