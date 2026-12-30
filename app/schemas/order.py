@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
-
+from typing import Literal
 
 class OrderCreate(BaseModel):
     product_id: int
@@ -16,3 +16,6 @@ class OrderResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal["processing", "shipped", "delivered"]

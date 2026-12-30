@@ -368,3 +368,83 @@ def test_idempotency_key_with_different_order_details(client):
     ).json()
 
     assert updated_product["stock_quantity"] == 8
+
+def test_order_status_progression(client):
+    product = client.post(
+        "/products/",
+        json={
+            "name": "Laptop",
+            "price": 50000,
+            "stock_quantity": 10,
+            "description": "Test laptop"
+        }
+    ).json()
+
+    order = client.post(
+        "/orders/",
+        json={
+            "product_id": product["product_id"],
+            "quantity": 1
+        },
+        headers={"Idempotency-Key": "status-test-001"}
+    ).json()
+
+    order_id = order["order_id"]
+
+    for status in ["processing", "shipped", "delivered"]:
+        response = client.patch(
+            f"/orders/{order_id}/status",
+            json={"status": status}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["status"] == status
+
+def test_cannot_cancel_shipped_order(client):
+    product = client.post(
+        "/products/",
+        json={
+            "name": "Laptop",
+            "price": 50000,
+            "stock_quantity": 10,
+            "description": "Test laptop"
+        }
+    ).json()
+
+    order = client.post(
+        "/orders/",
+        json={
+            "product_id": product["product_id"],
+            "quantity": 2
+        },
+        headers={"Idempotency-Key": "status-test-002"}
+    ).json()
+
+    order_id = order["order_id"]
+
+    # Move order to processing
+    client.patch(
+        f"/orders/{order_id}/status",
+        json={"status": "processing"}
+    )
+
+    # Move order to shipped
+    client.patch(
+        f"/orders/{order_id}/status",
+        json={"status": "shipped"}
+    )
+
+    # Attempt cancellation
+    response = client.patch(
+        f"/orders/{order_id}/cancel"
+    )
+
+    assert response.status_code == 400
+    assert "Cannot cancel" in response.json()["detail"]
+
+    # Stock must remain reduced
+    updated_product = client.get(
+        f"/products/{product['product_id']}"
+    ).json()
+
+    assert updated_product["stock_quantity"] == 8

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas.order import OrderCreate, OrderResponse
+from app.schemas.order import OrderCreate, OrderResponse, OrderStatusUpdate
 from app.services import order_service
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
@@ -32,3 +32,13 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 @router.patch("/{order_id}/cancel", response_model=OrderResponse)
 def cancel_order(order_id: int, db: Session = Depends(get_db)):
     return order_service.cancel_order(db, order_id)
+
+@router.patch("/{order_id}/status", response_model=OrderResponse)
+def update_order_status(
+    order_id: int,
+    status_data: OrderStatusUpdate,
+    db: Session = Depends(get_db)
+):
+    return order_service.update_order_status(
+        db, order_id, status_data.status
+    )
