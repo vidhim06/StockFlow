@@ -5,7 +5,12 @@ from app.schemas.product import ProductCreate, ProductUpdate, ProductResponse
 from app.services import product_service
 from app.database import get_db
 
-router = APIRouter(prefix="/products", tags=["Products"])
+from app.core.security import get_current_user
+router = APIRouter(
+    prefix="/products",
+    tags=["Products"],
+    dependencies=[Depends(get_current_user)]
+)
 
 
 @router.post("/", response_model=ProductResponse, status_code=201)

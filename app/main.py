@@ -3,6 +3,8 @@ from app.routers import products
 
 from app.routers import orders
 
+from app.routers import auth
+
 app = FastAPI(
     title="StockFlow API",
     description="Reliable Order Processing & Inventory Platform",
@@ -11,6 +13,7 @@ app = FastAPI(
 
 
 app.include_router(orders.router)
+app.include_router(auth.router)
 
 @app.get("/")
 def home():

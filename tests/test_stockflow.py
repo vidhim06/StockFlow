@@ -448,3 +448,50 @@ def test_cannot_cancel_shipped_order(client):
     ).json()
 
     assert updated_product["stock_quantity"] == 8
+
+def test_user_registration(client):
+    response = client.post(
+        "/auth/register",
+        json={
+            "username": "testuser",
+            "email": "testuser@example.com",
+            "password": "TestPass123!"
+        }
+    )
+
+    assert response.status_code == 201
+    assert response.json()["username"] == "testuser"
+    assert response.json()["email"] == "testuser@example.com"
+    assert "hashed_password" not in response.json()
+
+def test_user_login(client):
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": "pytest@example.com",
+            "password": "TestPass123!"
+        }
+    )
+
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+    assert response.json()["token_type"] == "bearer"
+
+
+def test_login_with_wrong_password(client):
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": "pytest@example.com",
+            "password": "WrongPassword123!"
+        }
+    )
+
+    assert response.status_code == 401
+
+def test_products_require_authentication(client):
+    client.headers.pop("Authorization", None)
+
+    response = client.get("/products/")
+
+    assert response.status_code in (401, 403)

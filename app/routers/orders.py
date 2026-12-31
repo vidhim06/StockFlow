@@ -4,9 +4,13 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.order import OrderCreate, OrderResponse, OrderStatusUpdate
 from app.services import order_service
+from app.core.security import get_current_user
 
-router = APIRouter(prefix="/orders", tags=["Orders"])
-
+router = APIRouter(
+    prefix="/orders",
+    tags=["Orders"],
+    dependencies=[Depends(get_current_user)]
+)
 
 from fastapi import Header
 

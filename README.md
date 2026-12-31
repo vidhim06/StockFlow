@@ -1,50 +1,133 @@
 # StockFlow — Reliable Order Processing & Inventory Platform
 
-StockFlow is a backend application built with **Python and FastAPI** to manage products, inventory, and customer orders reliably.
+StockFlow is a backend inventory and order management system built with Python and FastAPI. It focuses on reliable order processing, inventory consistency, and preventing stock-related issues when multiple orders are placed simultaneously.
 
-The main goal of this project is to handle inventory safely when multiple order requests arrive simultaneously, preventing stock from being oversold.
+## Problem Statement
+
+In an inventory system, multiple customers may try to purchase the last available units of a product at the same time. Without proper concurrency control, the system may accept more orders than the available stock.
+
+StockFlow addresses this problem using database transactions and row-level locking to maintain accurate inventory levels.
+
+## Tech Stack
+
+- **Language:** Python
+- **Framework:** FastAPI
+- **Database:** MySQL
+- **ORM:** SQLAlchemy
+- **Caching:** Redis
+- **Authentication:** JWT
+- **Password Hashing:** PBKDF2-SHA256
+- **Testing:** Pytest
 
 ## Features
 
-### 1. Product Management
-- Create new products.
-- Retrieve all products or a product by ID.
-- Update product details.
-- Delete products.
-- Validate product name, price, and stock quantity.
+- Product creation, retrieval, updating, and deletion.
+- Order creation with automatic stock deduction.
+- Order cancellation with stock restoration.
+- Stock validation to prevent orders exceeding available inventory.
+- Database transactions and row-level locking for concurrency control.
+- Redis caching for product data.
+- Cache invalidation when relevant product or order data changes.
+- Idempotency keys to prevent duplicate order processing.
+- Order status management: placed, processing, shipped, and delivered.
+- User registration and login.
+- Secure password hashing and JWT-based authentication.
+- Protected product and order APIs.
+- Automated testing using Pytest.
 
-### ### 2. Order Management
-- Create orders for available products.
-- Calculate total order price automatically.
-- Reduce product stock when an order is placed.
-- Cancel orders and restore inventory.
-- Retrieve all orders or a specific order.
+## Project Structure
 
-### 3. Inventory Safety
-- Uses database transactions to maintain data consistency.
-- Uses row-level locking with `SELECT FOR UPDATE` to prevent overselling during concurrent order requests.
-- Checks available stock before confirming an order.
+```text
+StockFlow/
+├── app/
+│   ├── core/
+│   ├── models/
+│   ├── routers/
+│   ├── schemas/
+│   ├── services/
+│   ├── database.py
+│   ├── redis_client.py
+│   └── main.py
+├── tests/
+│   ├── conftest.py
+│   └── test_stockflow.py
+├── .env
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
 
-### 4. Redis Caching
-- Caches product details to reduce repeated database queries.
-- Invalidates cached data when product or inventory information changes.
-- Handles Redis connection errors without making Redis the source of truth.
+## Setup and Installation
 
-### 5. Idempotent Order Creation
-- Uses an `Idempotency-Key` request header to prevent duplicate orders.
-- Repeated requests with the same key and order details return the existing order.
-- Reusing a key with different order details returns a conflict response.
+### 1. Clone the repository
 
-### 6. Order Status Management
-- Supports order status progression:
-  - Placed → Processing → Shipped → Delivered
-- Allows cancellation from eligible statuses.
-- Prevents invalid status transitions.
-- Restores product stock when an order is successfully cancelled.
+```bash
+git clone <https://github.com/vidhim06/StockFlow>
+cd StockFlow
+```
 
-### 7. Automated Testing
-- Uses Pytest and FastAPI TestClient.
-- Includes tests for product management, order processing, inventory updates, caching, idempotency, and order status transitions.
-- Current test suite: **15 passing tests**.
+### 2. Create and activate a virtual environment
 
-## Tech
+```bash
+python -m venv venv
+```
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root:
+
+```env
+DATABASE_URL=mysql+pymysql://username:password@localhost:3306/stockflow
+TEST_DATABASE_URL=mysql+pymysql://username:password@localhost:3306/stockflow_test
+REDIS_URL=your_redis_connection_url
+SECRET_KEY=your_secret_key
+```
+
+Configure your MySQL databases and Redis connection before running the application.
+
+### 5. Run the application
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open the interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+## Running Tests
+
+Run the automated test suite:
+
+```bash
+python -m pytest tests/ -v
+```
+
+The current test suite contains **19 passing tests** covering product operations, order processing, inventory management, caching, idempotency, order status transitions, and authentication.
+
+## Core Engineering Focus
+
+The primary engineering focus of StockFlow is maintaining inventory consistency during concurrent order requests.
+
+Database transactions and row-level locking help ensure that two simultaneous orders cannot both successfully reserve the same last available unit.
+
+## Future Improvements
+
+- Database migration management.
+- Deployment and production configuration.
+- More extensive concurrency and integration testing.
+- Improved monitoring and logging.
